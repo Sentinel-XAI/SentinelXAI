@@ -10,9 +10,20 @@ import pandas as pd
 load_dotenv()
 
 # Azure OpenAI Configuration
-endpoint = st.secrets["ENDPOINT_URL"]
-deployment = st.secrets["DEPLOYMENT_NAME"]
-api_key = st.secrets["AZURE_OPENAI_API_KEY"]
+def _setting(name, default=None):
+    """Read from environment/.env first, then Streamlit secrets."""
+    value = os.getenv(name)
+    if value:
+        return value
+    try:
+        return st.secrets[name]
+    except Exception:
+        return default
+
+
+endpoint = _setting("ENDPOINT_URL")
+deployment = _setting("DEPLOYMENT_NAME", "gpt-4o")
+api_key = _setting("AZURE_OPENAI_API_KEY")
 
 # Initialize Azure OpenAI client
 client = AzureOpenAI(

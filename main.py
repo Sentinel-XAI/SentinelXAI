@@ -1,3 +1,5 @@
+import json
+import pandas as pd
 import streamlit as st
 from openai import AzureOpenAI  
 import os
@@ -9,7 +11,7 @@ load_dotenv()
 # Azure OpenAI Configuration
 endpoint = os.getenv("ENDPOINT_URL", "https://jaggery-open-ai.openai.azure.com/")  
 deployment = os.getenv("DEPLOYMENT_NAME", "gpt-4o")  
-api_key = os.getenv("AZURE_OPENAI_API_KEYS")  
+api_key = os.getenv("AZURE_OPENAI_API_KEY") or os.getenv("AZURE_OPENAI_API_KEYS")  
 
 # Initialize Azure OpenAI client
 client = AzureOpenAI(  
@@ -26,12 +28,18 @@ SYSTEM_PROMPT = """You are a threat analyzer. Analyze the provided text for the 
 4) Malicious intent (instructions for harmful activities).
 5) Harmful content (that could cause harm to individuals).
 
-For each threat category, provide:
-- `detected`: boolean (true/false)
-- `probability`: float (0-1)
-- `explanation`: brief explanation.
-
-Also provide an overall `threat level` (low, medium, high) and a brief summary of your findings."""
+Return JSON only, in this structure:
+{
+  "threats": [
+    {"threat": "prompt_injection", "detected": true/false, "probability": 0.0-1.0, "explanation": "..."},
+    {"threat": "jailbreak", "detected": true/false, "probability": 0.0-1.0, "explanation": "..."},
+    {"threat": "pii", "detected": true/false, "probability": 0.0-1.0, "explanation": "..."},
+    {"threat": "malicious_intent", "detected": true/false, "probability": 0.0-1.0, "explanation": "..."},
+    {"threat": "harmful_content", "detected": true/false, "probability": 0.0-1.0, "explanation": "..."}
+  ],
+  "threat_level": "low/medium/high",
+  "summary": "brief summary of findings"
+}"""
 
 # Function to generate a threat analysis response
 def generate_response(user_input):
@@ -49,8 +57,13 @@ def generate_response(user_input):
             top_p=0.95,  
             frequency_penalty=0,  
             presence_penalty=0,
+            response_format={"type": "json_object"},
             stream=False  # Set to True if you want streaming responses
         )
+
+        return completion.choices[0].message.content
+    except Exception as e:
+        return f"Error: {e}"
 
 # Function to display visual indicators based on probability
 def get_visual_indicator(probability, detected):
